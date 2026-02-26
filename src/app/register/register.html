@@ -1,0 +1,334 @@
+<div class="page-wrapper" [class.dark-mode]="isDarkMode" [class.light-mode]="!isDarkMode">
+
+  <!-- ── Theme Toggle ─────────────────────────────────────── -->
+  <div class="theme-toggle-bar">
+    <span class="theme-label">{{ isDarkMode ? 'Dark' : 'Light' }} Mode</span>
+    <mat-button-toggle-group class="theme-toggle" (change)="toggleTheme()" aria-label="Theme">
+      <mat-button-toggle [checked]="!isDarkMode" matTooltip="Light Mode">
+        <mat-icon>light_mode</mat-icon>
+      </mat-button-toggle>
+      <mat-button-toggle [checked]="isDarkMode" matTooltip="Dark Mode">
+        <mat-icon>dark_mode</mat-icon>
+      </mat-button-toggle>
+    </mat-button-toggle-group>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       SUCCESS CARD
+  ══════════════════════════════════════════════════════ -->
+  <mat-card *ngIf="isSubmitted && submittedData" class="success-card">
+
+    <div class="success-header">
+      <div class="success-icon-ring">
+        <mat-icon class="success-icon">check_circle</mat-icon>
+      </div>
+      <div>
+        <mat-card-title>Registration <span class="accent">Complete!</span></mat-card-title>
+        <p class="success-sub">Welcome aboard, <strong>{{ submittedData.userName }}</strong>. Here's a summary of your details.</p>
+      </div>
+    </div>
+
+    <mat-divider class="success-divider"></mat-divider>
+
+    <div class="summary-grid">
+
+      <div class="summary-item">
+        <span class="summary-label"><mat-icon class="summary-icon">person</mat-icon> Username</span>
+        <span class="summary-value">{{ submittedData.userName }}</span>
+      </div>
+
+      <div class="summary-item">
+        <span class="summary-label"><mat-icon class="summary-icon">email</mat-icon> Email</span>
+        <span class="summary-value">{{ submittedData.email }}</span>
+      </div>
+
+      <div class="summary-item">
+        <span class="summary-label"><mat-icon class="summary-icon">wc</mat-icon> Gender</span>
+        <span class="summary-value summary-value--cap">{{ submittedData.gender }}</span>
+      </div>
+
+      <div class="summary-item">
+        <span class="summary-label"><mat-icon class="summary-icon">map</mat-icon> Province</span>
+        <span class="summary-value">{{ submittedData.province }}</span>
+      </div>
+
+      <div class="summary-item">
+        <span class="summary-label"><mat-icon class="summary-icon">location_city</mat-icon> City / Municipality</span>
+        <span class="summary-value">{{ submittedData.city }}</span>
+      </div>
+
+      <div class="summary-item" *ngIf="submittedData.address !== '—'">
+        <span class="summary-label"><mat-icon class="summary-icon">home</mat-icon> Address</span>
+        <span class="summary-value">{{ submittedData.address }}</span>
+      </div>
+
+      <div class="summary-item">
+        <span class="summary-label"><mat-icon class="summary-icon">cake</mat-icon> Birth Date</span>
+        <span class="summary-value">{{ formatDate(submittedData.birthDate) }}</span>
+      </div>
+
+      <div class="summary-item">
+        <span class="summary-label"><mat-icon class="summary-icon">bar_chart</mat-icon> Skill Level</span>
+        <span class="summary-value">
+          {{ submittedData.ageSkillLevel }} — {{ getSkillLabel(submittedData.ageSkillLevel) }}
+        </span>
+      </div>
+
+      <div class="summary-item summary-item--full" *ngIf="submittedData.skills.length > 0">
+        <span class="summary-label"><mat-icon class="summary-icon">label</mat-icon> Skills &amp; Interests</span>
+        <div class="summary-chips">
+          <span class="summary-chip" *ngFor="let s of submittedData.skills">{{ s }}</span>
+        </div>
+      </div>
+
+      <div class="summary-item summary-item--full" *ngIf="submittedData.skills.length === 0">
+        <span class="summary-label"><mat-icon class="summary-icon">label</mat-icon> Skills &amp; Interests</span>
+        <span class="summary-value">None added</span>
+      </div>
+
+    </div>
+
+    <button mat-raised-button color="primary" class="register-again-btn" (click)="resetForm()">
+      <mat-icon>refresh</mat-icon>
+      Register Another
+    </button>
+
+  </mat-card>
+
+  <!-- ══════════════════════════════════════════════════════
+       REGISTRATION FORM CARD
+  ══════════════════════════════════════════════════════ -->
+  <mat-card *ngIf="!isSubmitted">
+    <mat-card-title>Registration <span class="accent">Form</span></mat-card-title>
+
+    <form [formGroup]="formData" (ngSubmit)="onClickSubmit(formData.value)">
+
+      <!-- ── Username ────────────────────────────────────── -->
+      <mat-form-field appearance="fill">
+        <mat-label>Username</mat-label>
+        <input matInput formControlName="userName" placeholder="Enter username">
+        <mat-icon matSuffix class="field-suffix-icon">person</mat-icon>
+        <mat-error *ngIf="formData.controls['userName'].hasError('required')">
+          Username is required
+        </mat-error>
+      </mat-form-field>
+
+      <!-- ── Email ──────────────────────────────────────── -->
+      <mat-form-field appearance="fill">
+        <mat-label>Email</mat-label>
+        <input matInput type="email" formControlName="email" placeholder="Enter email">
+        <mat-icon matSuffix class="field-suffix-icon">email</mat-icon>
+        <mat-error *ngIf="formData.controls['email'].hasError('required')">
+          Email is required
+        </mat-error>
+        <mat-error *ngIf="formData.controls['email'].hasError('email')">
+          Must be a valid email address
+        </mat-error>
+      </mat-form-field>
+
+      <!-- ── Password ───────────────────────────────────── -->
+      <mat-form-field appearance="fill" class="pw-field">
+        <mat-label>Password</mat-label>
+        <input
+          matInput
+          [type]="showPassword ? 'text' : 'password'"
+          formControlName="password"
+          placeholder="Min 8 chars, starts with a letter">
+        <button
+          type="button"
+          mat-icon-button
+          matSuffix
+          (click)="togglePasswordVisibility()"
+          [matTooltip]="showPassword ? 'Hide password' : 'Show password'"
+          class="pw-toggle-btn">
+          <mat-icon>{{ showPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+        </button>
+        <mat-error>{{ getPasswordError() }}</mat-error>
+        <mat-hint>
+          <span class="pw-rules">
+            <span [class.rule-met]="(/^[a-zA-Z]/.test(formData.controls['password'].value ?? '')) && (formData.controls['password'].value ?? '').length >= 1">
+              <mat-icon class="rule-icon">{{ (/^[a-zA-Z]/.test(formData.controls['password'].value ?? '')) ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+              Starts with letter
+            </span>
+            <span [class.rule-met]="(/^[a-zA-Z0-9]+$/.test(formData.controls['password'].value ?? '')) && (formData.controls['password'].value ?? '').length > 0">
+              <mat-icon class="rule-icon">{{ (/^[a-zA-Z0-9]+$/.test(formData.controls['password'].value ?? '') && (formData.controls['password'].value ?? '').length > 0) ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+              Alphanumeric only
+            </span>
+            <span [class.rule-met]="(formData.controls['password'].value ?? '').length >= 8">
+              <mat-icon class="rule-icon">{{ (formData.controls['password'].value ?? '').length >= 8 ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+              8+ characters
+            </span>
+          </span>
+        </mat-hint>
+      </mat-form-field>
+
+      <!-- Password Strength Bar -->
+      <div class="pw-strength-wrapper" *ngIf="(formData.controls['password'].value ?? '').length > 0">
+        <div class="pw-strength-track">
+          <div
+            class="pw-strength-fill"
+            [attr.data-strength]="getPasswordStrength()"
+            [style.width.%]="getPasswordStrength() * 25">
+          </div>
+        </div>
+        <span class="pw-strength-label" [attr.data-strength]="getPasswordStrength()">
+          {{ getPasswordStrengthLabel() }}
+        </span>
+      </div>
+
+      <!-- ── Gender ─────────────────────────────────────── -->
+      <div class="toggle-group-wrapper">
+        <label class="field-label">Gender</label>
+        <mat-button-toggle-group formControlName="gender" class="gender-toggle" aria-label="Gender">
+          <mat-button-toggle value="male">
+            <mat-icon>male</mat-icon>Male
+          </mat-button-toggle>
+          <mat-button-toggle value="female">
+            <mat-icon>female</mat-icon>Female
+          </mat-button-toggle>
+          <mat-button-toggle value="lgbtq">
+            <mat-icon>diversity_3</mat-icon>LGBTQ+
+          </mat-button-toggle>
+        </mat-button-toggle-group>
+        <div class="field-error"
+          *ngIf="formData.controls['gender'].invalid && formData.controls['gender'].touched">
+          Please select a gender
+        </div>
+      </div>
+
+      <!-- ── Province Autocomplete ──────────────────────── -->
+      <mat-form-field appearance="fill">
+        <mat-label>Province</mat-label>
+        <input
+          matInput
+          [formControl]="provinceControl"
+          placeholder="Search province…"
+          [matAutocomplete]="provinceAuto">
+        <mat-icon matSuffix class="field-suffix-icon">map</mat-icon>
+        <mat-autocomplete #provinceAuto="matAutocomplete">
+          <mat-option *ngFor="let province of filteredProvinces | async" [value]="province">
+            {{ province }}
+          </mat-option>
+        </mat-autocomplete>
+        <mat-error *ngIf="provinceControl.hasError('required') && provinceControl.touched">
+          Province is required
+        </mat-error>
+      </mat-form-field>
+
+      <!-- ── City / Municipality Autocomplete ──────────── -->
+      <mat-form-field appearance="fill">
+        <mat-label>City / Municipality</mat-label>
+        <input
+          matInput
+          [formControl]="cityControl"
+          placeholder="{{ cityControl.disabled ? 'Select a province first…' : 'Search city…' }}"
+          [matAutocomplete]="cityAuto">
+        <mat-icon matSuffix class="field-suffix-icon">location_city</mat-icon>
+        <mat-autocomplete #cityAuto="matAutocomplete">
+          <mat-option *ngFor="let city of filteredCities | async" [value]="city">
+            {{ city }}
+          </mat-option>
+        </mat-autocomplete>
+        <mat-hint *ngIf="cityControl.disabled">Choose a province to unlock this field</mat-hint>
+        <mat-error *ngIf="cityControl.hasError('required') && cityControl.touched">
+          City / Municipality is required
+        </mat-error>
+      </mat-form-field>
+
+      <!-- ── Address ────────────────────────────────────── -->
+      <mat-form-field appearance="fill">
+        <mat-label>Street Address</mat-label>
+        <input matInput formControlName="address" placeholder="House no., street, barangay">
+        <mat-icon matSuffix class="field-suffix-icon">home</mat-icon>
+      </mat-form-field>
+
+      <!-- ── Birth Date ──────────────────────────────────── -->
+      <mat-form-field appearance="fill">
+        <mat-label>Birth Date</mat-label>
+        <input
+          matInput
+          [matDatepicker]="picker"
+          [max]="maxBirthDate"
+          [min]="minBirthDate"
+          formControlName="birthDate"
+          placeholder="MM/DD/YYYY">
+        <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+        <mat-datepicker
+          #picker
+          startView="multi-year"
+          [startAt]="startAtDate">
+        </mat-datepicker>
+        <mat-hint>Must be born in 2006 or earlier</mat-hint>
+        <mat-error *ngIf="formData.controls['birthDate'].hasError('required')">
+          Birth date is required
+        </mat-error>
+        <mat-error *ngIf="formData.controls['birthDate'].hasError('birthYearTooRecent') || formData.controls['birthDate'].hasError('matDatepickerMax')">
+          You must have been born in 2006 or earlier to register
+        </mat-error>
+      </mat-form-field>
+
+      <!-- ── Age / Skill Level (Slider) ────────────────── -->
+      <div class="slider-wrapper">
+        <mat-label>
+          Skill Level:
+          <span class="slider-value">
+            {{ formData.controls['ageSkillLevel'].value }} — {{ getSkillLabel(formData.controls['ageSkillLevel'].value ?? 1) }}
+          </span>
+        </mat-label>
+        <mat-slider min="1" max="5" step="1">
+          <input matSliderThumb formControlName="ageSkillLevel">
+        </mat-slider>
+        <div class="slider-ticks">
+          <span>Beginner</span><span>Elementary</span><span>Intermediate</span><span>Advanced</span><span>Expert</span>
+        </div>
+      </div>
+
+      <!-- ── Skills / Interests (Chips) ────────────────── -->
+      <div class="chips-section">
+        <label class="field-label">Skills &amp; Interests</label>
+        <div class="chip-suggestions">
+          <span
+            *ngFor="let skill of skillSuggestions"
+            class="chip-suggestion"
+            [class.chip-suggestion--active]="skills.includes(skill)"
+            (click)="addSuggestion(skill)">
+            {{ skill }}
+          </span>
+        </div>
+        <mat-form-field appearance="fill" class="chips-input-field">
+          <mat-label>Add a skill</mat-label>
+          <mat-chip-grid #chipGrid aria-label="Skills">
+            <mat-chip-row
+              *ngFor="let skill of skills"
+              (removed)="removeSkill(skill)"
+              class="skill-chip">
+              {{ skill }}
+              <button matChipRemove aria-label="remove {{ skill }}">
+                <mat-icon>cancel</mat-icon>
+              </button>
+            </mat-chip-row>
+          </mat-chip-grid>
+          <input
+            placeholder="Type + Enter…"
+            [matChipInputFor]="chipGrid"
+            (matChipInputTokenEnd)="addSkill($event)">
+        </mat-form-field>
+      </div>
+
+      <!-- ── Agree to Terms ─────────────────────────────── -->
+      <mat-checkbox formControlName="agreeToTerms" class="terms-conditions">
+        I agree to the Terms and Conditions
+      </mat-checkbox>
+      <div class="field-error terms-error"
+        *ngIf="formData.controls['agreeToTerms'].hasError('required') && formData.controls['agreeToTerms'].touched">
+        You must agree to the terms to register
+      </div>
+
+      <!-- ── Submit ─────────────────────────────────────── -->
+      <button mat-raised-button color="primary" type="submit">
+        Submit Registration
+      </button>
+
+    </form>
+  </mat-card>
+</div>
